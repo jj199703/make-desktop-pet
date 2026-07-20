@@ -23,3 +23,21 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m unittest discover -s tests -v
+
+  native-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Check native build environment
+        run: python plugins/make-desktop-pet/skills/make-desktop-pet/scripts/check_environment.py --phase native-build
+      - name: Build and self-test native fixture
+        run: python tests/build_native_fixture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-ci-pet
+          path: artifacts/native-ci/output/dist/native-ci-pet.exe

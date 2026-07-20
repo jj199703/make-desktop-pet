@@ -22,7 +22,7 @@ class ToolchainTests(unittest.TestCase):
         manifest = json.loads((PLUGIN / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
         market = json.loads((ROOT / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "make-desktop-pet")
-        self.assertEqual(manifest["version"], "1.0.0")
+        self.assertEqual(manifest["version"], "1.1.0")
         self.assertEqual(market["plugins"][0]["source"]["path"], "./plugins/make-desktop-pet")
         for relative in ("./assets/icon.png", "./assets/logo.png", "./assets/demo.png"):
             self.assertTrue((PLUGIN / relative.removeprefix("./")).is_file())
@@ -69,6 +69,43 @@ class ToolchainTests(unittest.TestCase):
             config = json.loads((output / "desktop_pet.json").read_text(encoding="utf-8"))
             self.assertEqual(set(config["states"]), set(STATES))
             self.assertTrue(all(len(value["files"]) == 4 for value in config["states"].values()))
+
+    def test_package_and_validate_native_pet(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            frames = root / "frames"
+            for state_index, state in enumerate(STATES):
+                folder = frames / state
+                folder.mkdir(parents=True)
+                for frame_index in range(4):
+                    image = Image.new("RGBA", (96, 120), (0, 0, 0, 0))
+                    draw = ImageDraw.Draw(image)
+                    x = 34 + frame_index
+                    draw.ellipse((x, 30, x + 28, 58), fill=(80, 210, 160, 255))
+                    draw.rectangle((x + 6, 56, x + 22, 100), fill=(60, 160 + state_index, 130, 255))
+                    image.save(folder / f"{frame_index + 1:03}.png")
+            output = root / "native"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "package_native.py"),
+                    "--frames",
+                    str(frames),
+                    "--output",
+                    str(output),
+                    "--id",
+                    "ci-native-pet",
+                    "--name",
+                    "CI Native Pet",
+                ],
+                check=True,
+            )
+            subprocess.run([sys.executable, str(SCRIPTS / "validate_native.py"), str(output)], check=True)
+            config = json.loads((output / "native-build" / "pet_bundle" / "desktop_pet.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(config["states"]), set(STATES))
+            self.assertEqual(config["states"]["running-left"]["mirrorOf"], "running-right")
+            self.assertEqual(config["states"]["running-left"]["files"], [])
+            self.assertTrue((output / "native-build" / "src" / "main.rs").is_file())
 
     def test_repository_contains_no_private_reference_material(self) -> None:
         forbidden_path_fragments = {"user-references", "private-photos", "source-sheets"}

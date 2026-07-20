@@ -1,6 +1,6 @@
 {
   "name": "make-desktop-pet",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Turn reference images into smooth standalone Windows desktop pets with Codex.",
   "author": {
     "name": "jj199703",
@@ -9,12 +9,12 @@
   "homepage": "https://github.com/jj199703/make-desktop-pet#readme",
   "repository": "https://github.com/jj199703/make-desktop-pet",
   "license": "MIT",
-  "keywords": ["codex", "desktop-pet", "windows", "animation", "sprite", "pyside6"],
+  "keywords": ["codex", "desktop-pet", "windows", "animation", "sprite", "rust", "win32"],
   "skills": "./skills/",
   "interface": {
     "displayName": "Make Desktop Pet",
     "shortDescription": "Create animated Windows desktop pets from reference images.",
-    "longDescription": "A reusable Codex workflow for generating, cleaning, timing, validating, and packaging transparent animated desktop pets as standalone Windows executables.",
+    "longDescription": "A reusable Codex workflow for generating, cleaning, timing, validating, and packaging transparent animated desktop pets as compact native Windows executables.",
     "developerName": "jj199703",
     "category": "Creative Tools",
     "capabilities": ["Image generation", "Animation authoring", "Windows EXE packaging"],

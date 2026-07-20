@@ -32,7 +32,7 @@ def timings(state: str, count: int) -> list[int]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Package free-length frame sequences as an independent desktop pet.")
+    parser = argparse.ArgumentParser(description="Package the larger PySide6 compatibility fallback desktop pet.")
     parser.add_argument("--source", type=Path, help="Optional folder containing pet.json")
     parser.add_argument("--id")
     parser.add_argument("--name")
