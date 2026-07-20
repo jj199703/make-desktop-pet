@@ -6,6 +6,8 @@ __pycache__/
 .venv-*/
 build/
 dist/
+artifacts/
+target/
 *.spec
 
 # User-provided references and generated private projects

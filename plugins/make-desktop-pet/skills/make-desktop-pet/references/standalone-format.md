@@ -1,39 +1,40 @@
-# Standalone desktop-pet format
+# Native standalone desktop-pet format
 
-The standalone folder is the primary deliverable and has no OpenPets dependency.
+The native folder is the primary deliverable and has no OpenPets, Python, Qt, or WebView runtime dependency.
 
 ```text
-standalone/
-  desktop_pet.py
-  desktop_pet.json
-  animations/
-    idle/001.webp ...
-    running-right/001.webp ...
-    running-left/001.webp ...
-    waving/001.webp ...
-    jumping/001.webp ...
-    failed/001.webp ...
-    waiting/001.webp ...
-    running/001.webp ...
-    review/001.webp ...
-  requirements.txt
-  run_pet.bat
+native/
   build_exe.ps1
-  独立版使用说明.txt
+  使用说明.txt
+  native-build/
+    Cargo.toml
+    src/main.rs
+    pet_bundle/
+      desktop_pet.json
+      animations/<state>/001.webp ...
+  dist/<pet-id>.exe
 ```
 
-Each state in `desktop_pet.json` contains an ordered `files` array, a matching `durationsMs` array, and `loop`. Frame counts may differ between states and are not capped at eight.
+Each state contains an ordered `files` array, a matching `durationsMs` array, and `loop`. Frame counts may differ between states. `mirrorOf` permits a direction to reuse and mirror another state's embedded frames.
 
 ```json
 {
   "id": "my-pet",
-  "name": "My Pet",
+  "displayName": "My Pet",
+  "frameWidth": 256,
+  "frameHeight": 320,
   "scale": 1.0,
   "states": {
-    "idle": {
-      "files": ["animations/idle/001.webp", "animations/idle/002.webp"],
-      "durationsMs": [350, 120],
+    "running-right": {
+      "files": ["animations/running-right/001.webp"],
+      "durationsMs": [75],
       "loop": true
+    },
+    "running-left": {
+      "files": [],
+      "durationsMs": [75],
+      "loop": true,
+      "mirrorOf": "running-right"
     }
   }
 }
@@ -42,25 +43,26 @@ Each state in `desktop_pet.json` contains an ordered `files` array, a matching `
 ## Motion contract
 
 - Use one shared 256x320 transparent canvas for every source frame.
-- Align the torso/dress mass to a stable horizontal axis; changing arms and legs must not steer centering.
+- Align the torso or dress mass to a stable horizontal axis; changing limbs must not steer centering.
 - Keep authored subject scale within 3% inside a state unless scale change is intentional.
 - Grounded poses normally use baseline `y=300`.
-- Author jump baselines as a visible crouch, ascent, apex, descent, landing, and recovery arc. Do not bottom-align airborne frames.
-- Derive `running-left` by mirroring the approved right gait when the design allows it, so contacts and rhythm match exactly.
-- Movement loops usually use 70–100 ms frames. Idle blinks and reaction holds should use asymmetric timing rather than a constant frame rate.
-- Save frames as lossless RGBA WebP and set RGB to zero wherever alpha is zero.
+- Author jumps as crouch, ascent, apex, descent, landing, and recovery. Do not bottom-align airborne frames.
+- Derive `running-left` by mirroring the approved right gait when the design permits it.
+- Movement loops usually use 70–100 ms frames. Blinks and reaction holds should use asymmetric timing.
+- Save RGBA WebP frames and set RGB to zero wherever alpha is zero.
 
-## Runtime behavior
+## Native runtime behavior
 
-- PySide6 supplies per-pixel transparency, frameless always-on-top display, precise timers, tray support, and native input.
+- Rust calls Win32 layered-window, timer, input, tray, and DPI APIs directly.
+- Assets are embedded into the EXE. Only the current action is decoded into memory on first use.
 - Left drag moves the pet and selects `running-left` or `running-right` without restarting the gait on every mouse event.
-- A left click cycles through `waving`, `jumping`, and `failed`.
-- Ambient actions periodically select `review` or `waiting` while idle.
+- A click cycles through `waving`, `jumping`, and `failed`; ambient actions select `review`, `waiting`, or `waving` while idle.
 - Right click exposes explicit animations, pause, reduced-motion mode, home position, and exit.
-- The last position is stored under `%LOCALAPPDATA%/MakeDesktopPet/<pet-id>/state.json`.
+- Position is stored under `%LOCALAPPDATA%/MakeDesktopPet/<pet-id>/state-native.json`.
+- `--self-test` decodes and validates every embedded action without opening the desktop window.
 
 ## Distribution
 
-`run_pet.bat` needs Python plus `requirements.txt`. `build_exe.ps1` creates a local `.venv-build` and emits `dist/<pet-id>.exe`. The EXE bundles Python, Qt, configuration, and all animation frames; recipients do not need Python or OpenPets.
+`build_exe.ps1` builds `dist/<pet-id>.exe` with Rust stable and MSVC Build Tools. Those tools are creator-only dependencies. Recipients need only 64-bit Windows 10/11.
 
-OpenPets output is an optional compatibility export made from the approved free-frame master. It is not the source of truth for the standalone app.
+The older `package_standalone.py` output bundles Python and Qt through PyInstaller. Keep it only as a compatibility fallback. OpenPets output is a separate optional compatibility export.
