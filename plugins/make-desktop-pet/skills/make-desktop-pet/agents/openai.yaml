@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作流畅独立桌宠"
+  short_description: "使用自由帧序列和逐帧节奏制作可独立运行的流畅动画桌宠"
+  default_prompt: "使用 $make-desktop-pet 将我的参考图制作成流畅、可独立运行并可打包 EXE 的动画桌宠。"

@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.venv/
+.venv-*/
+build/
+dist/
+*.spec
+
+# User-provided references and generated private projects
+user-references/
+private/
+output/
+source-sheets/
+keyed-sheets/
+raw-frames/
+*.jpg
+*.jpeg
+*.heic
+
+# IDE and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

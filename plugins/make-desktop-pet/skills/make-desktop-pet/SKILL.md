@@ -1,0 +1,55 @@
+---
+name: make-desktop-pet
+description: Create a reusable animated desktop pet from one or more character reference images. Use when Codex needs to turn reference photos or art into a smooth standalone transparent Windows desktop companion with dragging, idle motion, click/reaction animations, directional movement, a tray menu, per-frame timing, stable motion anchors, and an optional packaged EXE; or optionally export a downsampled OpenPets-compatible pet pack.
+---
+
+# Make Desktop Pet
+
+Create a standalone Windows desktop pet by default. The master asset is a set of free-length, full-canvas frame sequences with per-frame timing. Build a transparent PySide6 app that runs without OpenPets. Export an 8x9 OpenPets atlas only when compatibility is requested.
+
+## Workflow
+
+1. Run `scripts/check_environment.py --phase authoring`. Require Windows before promising an EXE build; on another OS, offer frame authoring and validation only.
+2. Inspect every supplied reference image. Confirm the user owns the material or has permission from the depicted person and rights holder. Never publish, redistribute, or train on the references outside the requested task. Preserve identity, silhouette, palette, costume, accessories, and rendering style.
+3. Create an output folder outside this skill. Never overwrite reference images.
+4. Read [references/standalone-format.md](references/standalone-format.md) and [references/generation-prompts.md](references/generation-prompts.md). Read [references/openpets-format.md](references/openpets-format.md) only for optional OpenPets export.
+5. Create these state folders under `<output>/frames`: `idle`, `running-right`, `running-left`, `waving`, `jumping`, `failed`, `waiting`, `running`, and `review`.
+6. Use `$imagegen` to establish one canonical turnaround, then generate one strict 4x3 sheet of 12 chronological frames per state. Generate one movement direction and mirror it unless asymmetry makes that incorrect.
+   - If `$imagegen` or another image-generation tool is unavailable, say: “当前 Codex 环境没有可用的图片生成工具，因此无法从参考图生成动画素材。我可以先创建项目骨架；启用图片生成工具后再继续。若你希望改用 OpenAI API CLI，需要在本机设置 `OPENAI_API_KEY`。” Do not fabricate substitute art or claim completion.
+7. Remove chroma key before splitting. Prefer the image helper; if it damages skin, hair, fur, or costume colors, use `scripts/remove_border_key.py`. Split sheets with `scripts/split_strip.py`.
+8. Compose every raw sequence onto a shared 256x320 transparent canvas with `scripts/compose_sequence.py`. Anchor horizontal placement to the torso/dress mass, not the changing bounding box. Author one target scale per state and explicit baselines for airborne frames. Never maximize or bottom-align each frame independently.
+9. Create the opposite gait with `scripts/mirror_sequence.py`. Render a contact sheet and timed animated WebP/GIF previews with `scripts/render_sequence_preview.py`.
+10. Inspect every frame and timed preview. Reject identity drift, cropped limbs, halos, detached artifacts, body-axis drift over 4 px, unintended scale changes over 3%, foot sliding, mismatched gait contacts, a jump without a visible arc, or uniformly timed blinks.
+11. Package with `scripts/package_standalone.py --frames <output>/frames --id <pet-id> --name <name> --output <output>/standalone`. This copies lossless frame sequences, independent runtime, per-frame timings, launcher, dependencies, EXE build script, and instructions.
+12. Run `scripts/validate_standalone.py`. Launch `desktop_pet.py` when PySide6 is available and verify transparency, dragging, direction changes, click reactions, ambient reactions, context menu, tray behavior, pause, and clean exit.
+13. Run `scripts/check_environment.py --phase build`, then build `standalone/dist/<pet-id>.exe` with `build_exe.ps1`. Smoke-test the exact EXE and stop only the process created by the test.
+14. If OpenPets compatibility is requested, run `scripts/export_openpets.py` from the approved master frames, then validate that export separately.
+
+## Required behavior
+
+- Default to the standalone target. OpenPets is optional and is not a runtime dependency.
+- Default to 12 frames per state; accept more. Do not impose an eight-column atlas limit on the standalone master.
+- Use per-frame durations. Give blinks, anticipation, impact, and holds deliberately different timings.
+- Support transparent always-on-top display, left-drag movement, directional drag animations, click-triggered reactions, ambient idle actions, right-click controls, tray show/hide, remembered position, pause, reduced-motion mode, and exit.
+- Treat `waving`, `jumping`, and `failed` as click reactions; use `review` and `waiting` as ambient actions.
+- Keep idle motion subtle and seamless. Preserve stable body scale and motion anchors across every state.
+- Keep transparent pixels' RGB values at zero to avoid colored residue.
+- Do not claim frame animation is a rigged Live2D model.
+- Do not publish or redistribute character art without permission.
+
+## Commands
+
+```powershell
+python <skill>/scripts/check_environment.py --phase authoring
+python <skill>/scripts/remove_border_key.py --input <sheet.png> --output <transparent.png> --threshold 80 --contract 1
+python <skill>/scripts/split_strip.py --input <transparent.png> --output-dir <raw/state> --frames 12 --columns 4 --rows 3
+python <skill>/scripts/compose_sequence.py --input-dir <raw/state> --output-dir <frames/state> --width 256 --height 320 --subject-heights 250 --baselines 300
+python <skill>/scripts/mirror_sequence.py --input-dir <frames/running-right> --output-dir <frames/running-left>
+python <skill>/scripts/render_sequence_preview.py --frames <frames> --output <preview>
+python <skill>/scripts/package_standalone.py --frames <frames> --output <standalone> --id my-pet --name "My Pet" --description "Animated desktop pet" --scale 1.0
+python <skill>/scripts/validate_standalone.py <standalone>
+powershell -ExecutionPolicy Bypass -File <standalone>/build_exe.ps1
+python <skill>/scripts/export_openpets.py --source <existing-pet-metadata> --frames <frames> --output <openpets-export>
+```
+
+When only one usable reference exists, generate a turnaround first. When image generation is unavailable, scaffold the state folders and stop before assembly instead of inventing unrelated placeholder art.

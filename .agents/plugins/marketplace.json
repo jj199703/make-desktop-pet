@@ -1,0 +1,20 @@
+{
+  "name": "make-desktop-pet",
+  "interface": {
+    "displayName": "Make Desktop Pet"
+  },
+  "plugins": [
+    {
+      "name": "make-desktop-pet",
+      "source": {
+        "source": "local",
+        "path": "./plugins/make-desktop-pet"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creative Tools"
+    }
+  ]
+}
